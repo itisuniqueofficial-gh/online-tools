@@ -1,17 +1,18 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
+import { seoConfig, pageOverrides } from './src/seo/config.js';
+import { toPosix, slugify, legacyPaths, buildLinkMap, rewriteInternalToolLinks, canonicalForSlug } from './src/seo/canonical.js';
+import { rawTitle, seoName, shortDescription, longDescription, resolvePageMeta, renderHeadMeta, extractH1 } from './src/seo/metadata.js';
+import { writeSitemap } from './src/seo/sitemap.js';
 
 const ROOT = process.cwd();
-const SITE_NAME = 'Online Tools';
-const FULL_SITE_NAME = 'Online Tools — Free Web Utilities';
-const BASE_URL = 'https://ot.itisuniqueofficial.com';
-const CONTACT_URL = 'https://github.com/itisuniqueofficial-gh/online-tools/discussions';
-const GA_MEASUREMENT_ID = 'G-K37WFCN7YL';
-const GTM_CONTAINER_ID = 'GTM-KMLBM5D2';
-const AUTHOR_NAME = 'Jaydatt Khodave';
-const AUTHOR_URL = 'https://jaydatt.pages.dev';
-const AUTHOR_X = 'https://x.com/iamjaydatt';
+const SITE_NAME = seoConfig.siteName;
+const FULL_SITE_NAME = seoConfig.fullSiteName;
+const BASE_URL = seoConfig.siteUrl;
+const CONTACT_URL = seoConfig.contactUrl;
+const GA_MEASUREMENT_ID = seoConfig.analytics.gaMeasurementId;
+const GTM_CONTAINER_ID = seoConfig.analytics.gtmContainerId;
 const JQUERY_SCRIPT = '<script src="assets/vendor/jquery/3.7.1/jquery.min.js" defer></script>';
 const GRAPICK_CSS = 'assets/vendor/grapick/0.1.13/grapick.min.css';
 const GRAPICK_JS = 'assets/vendor/grapick/0.1.13/grapick.min.js';
@@ -74,99 +75,7 @@ const escapeHtml = (value) => String(value)
   .replace(/</g, '&lt;')
   .replace(/>/g, '&gt;');
 
-const slugify = (value) => value
-  .toLowerCase()
-  .replace(/&/g, ' and ')
-  .replace(/\+/g, ' plus ')
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-+|-+$/g, '');
-
-const toPosix = (file) => path.relative(ROOT, file).replace(/\\/g, '/');
-
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const rawTitle = (html, rel) => {
-  if (rel === 'index.html') return FULL_SITE_NAME;
-  const title = html.match(/<title>(.*?)<\/title>/i)?.[1] || rel;
-  return title.replace(/\s+-\s+Online Tools$/i, '').trim();
-};
-
-const normalizeSeoName = (name) => name
-  .replace(/\bFile File Hash Generator Online\b/gi, 'File Hash Generator Online')
-  .replace(/\bConverter Converter Online\b/gi, 'Converter Online')
-  .replace(/\bSignature Generator Message Online\b/gi, 'Signature Generator Online')
-  .replace(/\s+/g, ' ')
-  .trim();
-
-const seoName = (raw, rel) => {
-  const clean = raw.replace(/\s+/g, ' ').trim();
-  if (rel === 'index.html') return FULL_SITE_NAME;
-  if (/\bOnline$/i.test(clean)) return normalizeSeoName(clean);
-  if (/key generator/i.test(clean)) return normalizeSeoName(clean.replace(/key generator/i, 'Key Generator Online'));
-  if (/file|checksum/i.test(clean)) {
-    const base = clean.replace(/\s*(File|Checksum)$/i, '').replace(/\s+File\s+Hash$/i, '').trim();
-    if (/encode/i.test(clean)) return normalizeSeoName(`${base.replace(/\s*Encode\s*/i, ' ')} File Encoder Online`);
-    if (/decode/i.test(clean)) return normalizeSeoName(`${base.replace(/\s*Decode\s*/i, ' ')} File Decoder Online`);
-    return normalizeSeoName(`${base} File Hash Generator Online`);
-  }
-  if (/encode/i.test(clean)) return normalizeSeoName(clean.replace(/\bEncode\b/i, 'Encoder') + ' Online');
-  if (/decode/i.test(clean)) return normalizeSeoName(clean.replace(/\bDecode\b/i, 'Decoder') + ' Online');
-  if (/encrypt/i.test(clean)) return normalizeSeoName(clean.replace(/\bEncrypt\b/i, 'Encryption Tool') + ' Online');
-  if (/decrypt/i.test(clean)) return normalizeSeoName(clean.replace(/\bDecrypt\b/i, 'Decryption Tool') + ' Online');
-  if (/sign/i.test(clean)) return normalizeSeoName(clean.replace(/\bSign\b/i, 'Signature Generator') + ' Online');
-  if (/verify/i.test(clean)) return normalizeSeoName(clean.replace(/\bVerify\b/i, 'Signature Verification Tool') + ' Online');
-  if (/formatter/i.test(clean)) return normalizeSeoName(clean.replace(/\bFormatter\b/i, 'Formatter Online'));
-  if (/minifier/i.test(clean)) return normalizeSeoName(clean.replace(/\bMinifier\b/i, 'Minifier Online'));
-  if (/viewer/i.test(clean)) return normalizeSeoName(clean.replace(/\bViewer\b/i, 'Viewer Online'));
-  if (/validator/i.test(clean)) return normalizeSeoName(clean.replace(/\bValidator\b/i, 'Validator Online'));
-  if (/syntax highlight/i.test(clean)) return normalizeSeoName('Syntax Highlighter Online');
-  if (/qr code/i.test(clean)) return normalizeSeoName(clean.includes('Embed') ? 'QR Code Embed Tool Online' : 'QR Code Generator Online');
-  if (/case/i.test(clean)) return normalizeSeoName(`${clean.replace(/^Convert\s+/i, '')} Converter Online`);
-  if (/CRC/i.test(clean)) return normalizeSeoName('CRC Checksum Calculator Online');
-  return normalizeSeoName(`${clean} Hash Generator Online`);
-};
-
-const actionFor = (name) => {
-  if (/File Hash/i.test(name)) return 'calculate a checksum from a local file';
-  if (/Hash/i.test(name)) return 'generate a hash from text or encoded input';
-  if (/Encoder/i.test(name)) return 'encode text or files into the selected format';
-  if (/Decoder/i.test(name)) return 'decode text or files back into readable data';
-  if (/Encryption/i.test(name)) return 'encrypt text or files directly in the browser';
-  if (/Decryption/i.test(name)) return 'decrypt text or files with matching options';
-  if (/Formatter/i.test(name)) return 'format structured data for easier reading';
-  if (/Minifier/i.test(name)) return 'compress structured data by removing unnecessary characters';
-  if (/Validator/i.test(name)) return 'validate structured data and find syntax issues';
-  if (/Viewer/i.test(name)) return 'inspect structured data in a readable view';
-  if (/Case Converter/i.test(name) || /Converter Online/i.test(name)) return 'convert text casing for code, URLs, and content';
-  if (/QR Code/i.test(name)) return 'create QR codes from text, links, or custom data';
-  if (/Signature/i.test(name)) return 'create or verify digital signatures';
-  if (/Key Generator/i.test(name)) return 'generate cryptographic key pairs in the browser';
-  return 'process data quickly in your browser';
-};
-
-const shortDescription = (name) => {
-  const text = `${name} helps you ${actionFor(name)}. Free browser-based web utility with clean output and no setup.`;
-  return text.length <= 158 ? text : `${name} is a free browser tool to ${actionFor(name)} with clean output and no setup.`.slice(0, 158);
-};
-
-const longDescription = (name) => {
-  const action = actionFor(name);
-  return `${name} helps you ${action} without installing software. Use it for development, data cleanup, SEO tasks, testing, content workflows, and quick checks. The tool keeps input and output simple while supporting practical technical formats used in everyday web work.`;
-};
-
-const keywordList = (name, originalKeywords) => {
-  const seen = new Set();
-  return [name, ...originalKeywords.split(',')]
-    .map((keyword) => keyword.trim())
-    .filter(Boolean)
-    .filter((keyword) => {
-      const key = keyword.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .join(', ');
-};
 
 const rewriteHighlightStyleUrls = (html) => html.replace(
   /https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/highlight\.js\/9\.5\.0\/styles\/([^"']+)/g,
@@ -176,101 +85,6 @@ const rewriteHighlightStyleUrls = (html) => html.replace(
   (_, style) => `${HIGHLIGHT_STYLE_BASE}/${HIGHLIGHT_STYLE_RENAMES[style] || style}`
 );
 
-const authorSchema = () => ({
-  '@type': 'Person',
-  name: AUTHOR_NAME,
-  url: AUTHOR_URL,
-  sameAs: [AUTHOR_URL, AUTHOR_X]
-});
-
-const publisherSchema = () => ({
-  '@type': 'Organization',
-  name: SITE_NAME,
-  url: `${BASE_URL}/`,
-  logo: {
-    '@type': 'ImageObject',
-    url: `${BASE_URL}/images/logo.svg`
-  }
-});
-
-const schemaBlock = (name, url, description, isHome = false, isNotFound = false) => {
-  if (isNotFound) return '';
-  if (isHome) {
-    const website = {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: SITE_NAME,
-      alternateName: FULL_SITE_NAME,
-      url: `${BASE_URL}/`,
-      description,
-      inLanguage: 'en',
-      author: authorSchema(),
-      publisher: publisherSchema()
-    };
-    const person = {
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: AUTHOR_NAME,
-      url: AUTHOR_URL,
-      sameAs: [AUTHOR_URL, AUTHOR_X]
-    };
-    return `<script type="application/ld+json">${JSON.stringify(website)}</script><script type="application/ld+json">${JSON.stringify(person)}</script>`;
-  }
-
-  const app = {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name,
-    url,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any',
-    browserRequirements: 'Requires JavaScript. Requires HTML5.',
-    description,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD'
-    },
-    author: authorSchema(),
-    provider: publisherSchema(),
-    isPartOf: {
-      '@type': 'WebSite',
-      name: SITE_NAME,
-      url: `${BASE_URL}/`
-    }
-  };
-  const breadcrumb = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: SITE_NAME,
-        item: `${BASE_URL}/`
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name,
-        item: url
-      }
-    ]
-  };
-  return `<script type="application/ld+json">${JSON.stringify(app)}</script><script type="application/ld+json">${JSON.stringify(breadcrumb)}</script>`;
-};
-
-const headMeta = (name, url, description, keywords, isHome = false, isNotFound = false, indexable = true) => {
-  const title = isNotFound ? `Page Not Found - ${SITE_NAME}` : (isHome ? FULL_SITE_NAME : `${name} - ${SITE_NAME}`);
-  const ogTitle = title;
-  const image = `${BASE_URL}/images/logo.svg`;
-  const robots = (isNotFound || !indexable) ? 'noindex, follow' : 'index, follow';
-  const authorMeta = isNotFound ? '' : `<meta name="author" content="${escapeHtml(AUTHOR_NAME)}"><link rel="author" href="${escapeHtml(AUTHOR_URL)}">`;
-  return `<title>${escapeHtml(title)}</title>${googleTagManagerHead()}<base href="/"><meta name="keywords" content="${escapeHtml(keywords)}">${authorMeta}<meta name="description" content="${escapeHtml(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${escapeHtml(url)}"><meta name="robots" content="${robots}"><meta property="og:title" content="${escapeHtml(ogTitle)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${escapeHtml(SITE_NAME)}"><meta property="og:locale" content="en"><meta property="og:image" content="${escapeHtml(image)}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${escapeHtml(ogTitle)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}"><meta name="twitter:creator" content="@iamjaydatt">${schemaBlock(name, url, description, isHome, isNotFound)}`;
-};
-
-const googleTagManagerHead = () => `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_CONTAINER_ID}');</script>`;
-
 const googleTagManagerBody = () => `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${GTM_CONTAINER_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
 
 const rewriteAnalytics = (html) => html
@@ -279,60 +93,14 @@ const rewriteAnalytics = (html) => html
   .replace(/<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[\s\S]*?<\/iframe><\/noscript>/g, '')
   .replace(/<body>/i, `<body>${googleTagManagerBody()}`);
 
-const cleanPath = (value) => value.replace(/^\/+/, '').replace(/\/+$/, '');
-
-const legacyPaths = (rel, slug) => {
-  if (!slug) return [];
-  const withoutHtml = rel.replace(/\/index\.html$/i, '').replace(/\.html$/i, '');
-  const normalized = cleanPath(withoutHtml);
-  const hyphenAlias = cleanPath(normalized.replace(/_/g, '-'));
-  const candidates = new Set([normalized, hyphenAlias]);
-  if (!normalized.includes('/')) candidates.add(slugify(normalized));
-
-  const paths = new Set();
-  for (const candidate of candidates) {
-    if (!candidate || candidate === slug) continue;
-    paths.add(`/${candidate}`);
-    paths.add(`/${candidate}/`);
-    paths.add(`/${candidate}.html`);
-    paths.add(`/${candidate}/index.html`);
-  }
-
-  if (/\.html$/i.test(rel)) paths.add(`/${rel}`);
-  if (/\/index\.html$/i.test(rel)) paths.add(`/${rel}`);
-  return [...paths].filter((legacyPath) => legacyPath !== `/${slug}/` && legacyPath !== `/${slug}/index.html`);
-};
-
-const buildLinkMap = (pages) => {
-  const map = new Map();
-  for (const page of pages.filter((page) => page.slug)) {
-    const canonical = `/${page.slug}/`;
-    for (const legacyPath of legacyPaths(page.rel, page.slug)) {
-      map.set(legacyPath, canonical);
-      map.set(legacyPath.slice(1), canonical);
-    }
-  }
-  return map;
-};
-
-const rewriteInternalToolLinks = (html, linkMap) => html.replace(/href=(['"])([^'"]+)\1/g, (match, quote, href) => {
-  if (/^(?:[a-z][a-z0-9+.-]*:|#|\?|\{)/i.test(href)) return match;
-  const [pathPart, suffix = ''] = href.split(/(?=[?#])/, 2);
-  const canonical = linkMap.get(pathPart) || linkMap.get(pathPart.replace(/^\.\//, ''));
-  return canonical ? `href=${quote}${canonical}${suffix}${quote}` : match;
-});
-
-const rewriteHtml = (html, name, url, description, rel, linkMap, isHome = false, isNotFound = false, indexable = true) => {
-  const originalKeywords = html.match(/<meta name="keywords" content="([^"]*)">/i)?.[1] || `${name}, online tools, web utilities`;
-  const keywords = isNotFound ? '404, page not found, online tools' : keywordList(name, originalKeywords);
+const rewriteHtml = (html, page, linkMap, isHome = false, isNotFound = false, indexable = true) => {
   let next = rewriteAnalytics(html);
-  next = next.replace(/<title>[\s\S]*?(?=<link rel="icon")/i, headMeta(name, url, description, keywords, isHome, isNotFound, indexable));
+  next = next.replace(/<title>[\s\S]*?(?=<link rel="icon")/i, renderHeadMeta({ meta: page.meta, indexable: indexable && !isNotFound }));
   next = next.replace(/<base href="\/online-tools\/">/gi, '<base href="/">');
   next = next.replace(/\/online-tools\//g, '/');
   next = next.replace(/https:\/\/github\.com\/itisuniqueofficial-gh\/discussions/g, CONTACT_URL);
   next = next.replace(/<h2>Online Tools<\/h2>/g, '<h2>Online Tools</h2>');
   next = next.replace(/alt="Logo"/g, 'alt="Online Tools logo"');
-  // (removed incorrect base-URL-to-contact replacement)
   next = rewriteInternalToolLinks(next, linkMap);
   next = next.replace(/document\.removeEventListener\(event\.type, initGTMOnEvent\);/g, 'document.removeEventListener(e.type, initGTMOnEvent);');
   next = next.replace(/<script src="https:\/\/code\.jquery\.com\/jquery-[^"]+\.min\.js"(?:\s+integrity="[^"]*")?(?:\s+crossorigin="[^"]*")? defer><\/script>/g, JQUERY_SCRIPT);
@@ -357,9 +125,9 @@ const rewriteHtml = (html, name, url, description, rel, linkMap, isHome = false,
   next = rewriteHighlightStyleUrls(next);
 
   if (isHome) {
-    next = next.replace(/<header><h1>Online Tools<\/h1><p>[\s\S]*?<\/p><\/header>/i, `<header><h1>${escapeHtml(FULL_SITE_NAME)}</h1><p>${escapeHtml(description)}</p></header>`);
-  } else {
-    next = next.replace(/<header><h1>[\s\S]*?<\/h1><p>[\s\S]*?<\/p><\/header>/i, `<header><h1>${escapeHtml(name)}</h1><p>${escapeHtml(longDescription(name))}</p></header>`);
+    next = next.replace(/<header><h1>[\s\S]*?<\/h1><p>[\s\S]*?<\/p><\/header>/i, `<header><h1>${escapeHtml(FULL_SITE_NAME)}</h1><p>${escapeHtml(page.meta.description)}</p></header>`);
+  } else if (!isNotFound) {
+    next = next.replace(/<header><h1>[\s\S]*?<\/h1><p>[\s\S]*?<\/p><\/header>/i, `<header><h1>${escapeHtml(page.meta.name)}</h1><p>${escapeHtml(longDescription(page.meta.name))}</p></header>`);
   }
   return next;
 };
@@ -372,18 +140,16 @@ const htmlFiles = execSync('git ls-files "*.html"', { cwd: ROOT, encoding: 'utf8
 
 const sourcePages = htmlFiles
   .map((file) => {
-    const rel = toPosix(file);
+    const rel = toPosix(path.relative(ROOT, file));
     const html = fs.readFileSync(file, 'utf8');
     if (rel === '404.html' || !/<header><h1>/i.test(html)) return null;
     const isHome = rel === 'index.html';
     const raw = rawTitle(html, rel);
-    const name = isHome ? FULL_SITE_NAME : seoName(raw, rel);
+    const name = isHome ? FULL_SITE_NAME : seoName(extractH1(html) || raw, rel);
     const slug = isHome ? '' : slugify(name);
-    const url = isHome ? `${BASE_URL}/` : `${BASE_URL}/${slug}/`;
-    const description = isHome
-      ? 'Free online web utilities for hashing, encoding, decoding, encryption, JSON, XML, QR codes, text tools, and developer workflows.'
-      : shortDescription(name);
-    return { rel, html, name, slug, url, description, file, isHome };
+    const url = isHome ? canonicalForSlug('', true) : canonicalForSlug(slug, false);
+    const meta = resolvePageMeta({ rel, html, slug, isHome });
+    return { rel, html, name, slug, url, description: meta.description, file, isHome, meta };
   })
   .filter(Boolean);
 
@@ -405,12 +171,20 @@ for (const page of sourcePages) {
 const pages = [...canonicalPages.values()].sort((a, b) => a.url.localeCompare(b.url));
 
 for (const file of htmlFiles) {
-  const rel = toPosix(file);
+  const rel = toPosix(path.relative(ROOT, file));
   const sourcePage = sourcePages.find((page) => page.rel === rel);
   const html = sourcePage?.html || fs.readFileSync(file, 'utf8');
   if (rel === '404.html') {
-    const description = 'The page was not found. Use Online Tools to access free hashing, encoding, decoding, encryption, JSON, XML, QR code, and developer utilities.';
-    fs.writeFileSync(file, rewriteHtml(html, 'Page Not Found', `${BASE_URL}/404.html`, description, rel, linkMap, false, true, false));
+    const notFound = { meta: resolvePageMeta({ rel, html, slug: '', isHome: false }) };
+    notFound.meta.url = `${BASE_URL}/404.html`;
+    notFound.meta.pageType = 'notfound';
+    notFound.meta.name = 'Page Not Found';
+    notFound.meta.title = `Page Not Found - ${SITE_NAME}`;
+    notFound.meta.description = pageOverrides['404.html'].description;
+    notFound.meta.robots = 'noindex, follow';
+    notFound.meta.includeInSitemap = false;
+    notFound.meta.keywords = '404, page not found, online tools';
+    fs.writeFileSync(file, rewriteHtml(html, notFound, linkMap, false, true, false));
     continue;
   }
   if (!/<header><h1>/i.test(html)) {
@@ -418,7 +192,7 @@ for (const file of htmlFiles) {
     continue;
   }
   const isCanonicalLocation = sourcePage.isHome || rel === `${sourcePage.slug}/index.html`;
-  const updated = rewriteHtml(html, sourcePage.name, sourcePage.url, sourcePage.description, rel, linkMap, sourcePage.isHome, false, isCanonicalLocation);
+  const updated = rewriteHtml(html, sourcePage, linkMap, sourcePage.isHome, false, isCanonicalLocation);
   fs.writeFileSync(file, updated);
 }
 
@@ -426,13 +200,12 @@ for (const page of pages.filter((page) => page.slug)) {
   const outDir = path.join(ROOT, page.slug);
   fs.mkdirSync(outDir, { recursive: true });
   const sourceHtml = fs.readFileSync(page.file, 'utf8');
-  // sourceHtml may already be rewritten as noindex (legacy root copy); force indexable for canonical clean URL page
-  const cleanHtml = rewriteHtml(sourceHtml, page.name, page.url, page.description, `${page.slug}/index.html`, linkMap, false, false, true);
+  const cleanHtml = rewriteHtml(sourceHtml, page, linkMap, false, false, true);
   fs.writeFileSync(path.join(outDir, 'index.html'), cleanHtml);
 }
 
-const sitemapUrls = pages.map((page) => `  <url><loc>${page.url}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n');
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`);
+const sitemapPages = pages.filter((p) => p.meta?.includeInSitemap !== false);
+writeSitemap(path.join(ROOT, 'sitemap.xml'), sitemapPages.map((p) => ({ url: p.url })), TODAY);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${BASE_URL}/sitemap.xml\n`);
 fs.writeFileSync(path.join(ROOT, 'ads.txt'), '# No authorized advertising sellers are configured for this site.\n');
 const redirectLines = [...linkMap]
@@ -441,7 +214,6 @@ const redirectLines = [...linkMap]
   .map(([from, to]) => `${from} ${to} 301`);
 redirectLines.push('/:slug/index.html /:slug/ 301', '/tools/:tool /:tool/ 301');
 fs.writeFileSync(path.join(ROOT, '_redirects'), `${redirectLines.join('\n')}\n`);
-
 const paletteCss = (css) => css
   .replace(/box-shadow:[^;}]+/g, 'box-shadow:none')
   .replace(/(?:linear|radial)-gradient\([^)]*\)/g, '#F7F7F7')

@@ -31,9 +31,12 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "start": "node dev-server.mjs",
-    "build": "node seo-rebrand.mjs",
+    "build": "node seo-rebrand.mjs && node src/seo/validate.js",
     "rebrand": "node seo-rebrand.mjs",
-    "validate": "node --check seo-rebrand.mjs && node --check dev-server.mjs && node --check js/main.js && node --check js/monaco-editor.js && node --check js/syntax-highlight.js"
+    "validate": "node --check seo-rebrand.mjs && node --check dev-server.mjs && node --check js/main.js && node --check js/monaco-editor.js && node --check js/syntax-highlight.js && node --check src/seo/config.js && node --check src/seo/canonical.js && node --check src/seo/metadata.js && node --check src/seo/structured-data.js && node --check src/seo/sitemap.js && node --check src/seo/validate.js && node src/seo/validate.js",
+    "seo:generate": "node seo-rebrand.mjs",
+    "seo:validate": "node src/seo/validate.js",
+    "seo:check": "npm run seo:generate && npm run seo:validate"
   },
   "engines": {
     "node": ">=18",
