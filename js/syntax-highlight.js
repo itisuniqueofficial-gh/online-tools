@@ -80,15 +80,14 @@
   }
 
   function optionHtml(language) {
-    return '<option value="' + language + '">' + displayName(language) + "</option>";
+    return $("<option>").val(language).text(displayName(language));
   }
 
   function renderRecentLanguages() {
-    var html = "";
+    els.groupRecent.empty();
     recentLanguages.forEach(function (language) {
-      html += optionHtml(language);
+      els.groupRecent.append(optionHtml(language));
     });
-    els.groupRecent.html(html);
   }
 
   function rememberLanguage(language) {
@@ -144,22 +143,21 @@
 
   function populateLanguages() {
     var selected = els.language.val() || recentLanguages[0] || "html";
-    var html = "";
+    els.groupAll.empty();
     allLanguages().forEach(function (language) {
-      html += optionHtml(language);
+      els.groupAll.append(optionHtml(language));
     });
-    els.groupAll.html(html);
     renderRecentLanguages();
     els.language.val(selected);
     if (!els.language.val()) els.language.val("html");
   }
 
   function populateStyles() {
-    var options = "";
+    els.style.empty();
     $('link[title]').each(function () {
-      options += '<option value="' + this.title + '">' + this.title + "</option>";
+      els.style.append($("<option>").val(this.title).text(this.title));
     });
-    els.style.html(options).val(lastStyle);
+    els.style.val(lastStyle);
     if (!els.style.val()) els.style.val("Default");
     applyStyle();
   }

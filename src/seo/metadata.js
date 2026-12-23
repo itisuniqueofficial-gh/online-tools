@@ -88,9 +88,20 @@ export const rawTitle = (html, rel) => {
   return title.replace(/\s+-\s+Online Tools$/i, '').trim();
 };
 
+export const stripHtmlTags = (value) => {
+  let prev;
+  let out = String(value ?? '');
+  do {
+    prev = out;
+    // Remove complete/partial tags and any stray tag delimiters.
+    out = out.replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
+  } while (out !== prev);
+  return out.replace(/\s+/g, ' ').trim();
+};
+
 export const extractH1 = (html) => {
   const m = html.match(/<header><h1>([\s\S]*?)<\/h1>/i) || html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  return m ? m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : null;
+  return m ? stripHtmlTags(m[1]) : null;
 };
 
 export const getPageOverride = (rel) => pageOverrides[rel] || null;

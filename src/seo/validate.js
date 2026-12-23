@@ -177,7 +177,9 @@ if (!exists('robots.txt')) {
   addErr('robots.txt', 'Missing robots.txt');
 } else {
   const robots = read('robots.txt');
-  if (!new RegExp(`Sitemap:\\s*${BASE.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}/sitemap\\.xml`, 'i').test(robots)) addErr('robots.txt', 'Missing or incorrect Sitemap directive');
+  const expectedSitemapLine = `sitemap: ${BASE}/sitemap.xml`.toLowerCase();
+  const hasSitemapDirective = robots.split(/\r?\n/).some((line) => line.trim().toLowerCase() === expectedSitemapLine);
+  if (!hasSitemapDirective) addErr('robots.txt', 'Missing or incorrect Sitemap directive');
   if (/Disallow:\s*\/\s*$/m.test(robots) && !/Allow:\s*\/\s*$/m.test(robots)) addErr('robots.txt', 'Robots blocks all crawling');
 }
 

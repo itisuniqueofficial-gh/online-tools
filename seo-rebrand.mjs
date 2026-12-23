@@ -99,7 +99,6 @@ const rewriteHtml = (html, page, linkMap, isHome = false, isNotFound = false, in
   next = next.replace(/<base href="\/online-tools\/">/gi, '<base href="/">');
   next = next.replace(/\/online-tools\//g, '/');
   next = next.replace(/https:\/\/github\.com\/itisuniqueofficial-gh\/discussions/g, CONTACT_URL);
-  next = next.replace(/<h2>Online Tools<\/h2>/g, '<h2>Online Tools</h2>');
   next = next.replace(/alt="Logo"/g, 'alt="Online Tools logo"');
   next = rewriteInternalToolLinks(next, linkMap);
   next = next.replace(/document\.removeEventListener\(event\.type, initGTMOnEvent\);/g, 'document.removeEventListener(e.type, initGTMOnEvent);');
