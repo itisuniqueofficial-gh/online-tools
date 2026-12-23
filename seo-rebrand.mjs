@@ -9,6 +9,9 @@ const BASE_URL = 'https://ot.itisuniqueofficial.com';
 const CONTACT_URL = 'https://github.com/itisuniqueofficial-gh/online-tools/discussions';
 const GA_MEASUREMENT_ID = 'G-K37WFCN7YL';
 const GTM_CONTAINER_ID = 'GTM-KMLBM5D2';
+const AUTHOR_NAME = 'Jaydatt Khodave';
+const AUTHOR_URL = 'https://jaydatt.pages.dev';
+const AUTHOR_X = 'https://x.com/iamjaydatt';
 const JQUERY_SCRIPT = '<script src="assets/vendor/jquery/3.7.1/jquery.min.js" defer></script>';
 const GRAPICK_CSS = 'assets/vendor/grapick/0.1.13/grapick.min.css';
 const GRAPICK_JS = 'assets/vendor/grapick/0.1.13/grapick.min.js';
@@ -173,203 +176,68 @@ const rewriteHighlightStyleUrls = (html) => html.replace(
   (_, style) => `${HIGHLIGHT_STYLE_BASE}/${HIGHLIGHT_STYLE_RENAMES[style] || style}`
 );
 
-const faqEntries = (name) => {
-  const lower = name.toLowerCase();
-  const item = (question, answer) => ({
-    '@type': 'Question',
-    name: question,
-    acceptedAnswer: { '@type': 'Answer', text: answer }
-  });
+const authorSchema = () => ({
+  '@type': 'Person',
+  name: AUTHOR_NAME,
+  url: AUTHOR_URL,
+  sameAs: [AUTHOR_URL, AUTHOR_X]
+});
 
-  if (lower.includes('file hash')) {
-    return [
-      item(`What is ${name} used for?`, `${name} calculates a checksum or hash value from a selected local file.`),
-      item(`Does ${name} upload my file?`, `No. ${name} processes the file in your browser and shows the resulting hash value.`),
-      item(`Can I use ${name} to verify downloads?`, `Yes. Compare the generated hash with a trusted checksum to check whether a file matches.`),
-      item(`Which output formats does ${name} support?`, `${name} uses the output options available on the page, such as hexadecimal or Base64 when supported.`)
-    ];
+const publisherSchema = () => ({
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: `${BASE_URL}/`,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${BASE_URL}/images/logo.svg`
   }
-  if (lower.includes('hash generator') || lower.includes('checksum calculator')) {
-    return [
-      item(`What does ${name} do?`, `${name} generates a hash or checksum from text or encoded input directly in the browser.`),
-      item(`When should I use ${name}?`, `Use ${name} for development checks, test data, integrity comparisons, and quick hash generation.`),
-      item(`Can ${name} hash text in different encodings?`, `Yes. The tool includes input encoding options when the selected algorithm supports them.`),
-      item(`Is ${name} free to use?`, `Yes. ${name} is a free online utility and does not require installation.`)
-    ];
-  }
-  if (lower.includes('base64')) {
-    return [
-      item(`What is ${name}?`, `${name} converts data to or from Base64 format for use in URLs, APIs, emails, and data transfer.`),
-      item(`Can ${name} handle text data?`, `Yes. ${name} supports text input and shows the converted result directly on the page.`),
-      item(`Is Base64 encryption?`, `No. Base64 is an encoding method, not encryption. Anyone with the encoded text can decode it.`),
-      item(`When should I use ${name}?`, `Use ${name} when data needs to be safely represented as Base64 text for technical workflows.`)
-    ];
-  }
-  if (lower.includes('base32')) {
-    return [
-      item(`What is ${name}?`, `${name} converts data to or from Base32 format, which uses a limited alphabet suitable for technical text workflows.`),
-      item(`When is Base32 useful?`, `Base32 is useful when encoded data needs to avoid mixed-case characters or be easier to read aloud.`),
-      item(`Is Base32 encryption?`, `No. Base32 is encoding, not encryption, so it should not be used to hide sensitive data.`),
-      item(`Can ${name} process files?`, `${name} supports the input types available on the page, including file conversion where provided.`)
-    ];
-  }
-  if (lower.includes('base58')) {
-    return [
-      item(`What is ${name}?`, `${name} converts data to or from Base58 format, a compact encoding often used where confusing characters should be avoided.`),
-      item(`Why use Base58 instead of Base64?`, `Base58 avoids characters that can be hard to distinguish, such as zero, capital O, capital I, and lowercase l.`),
-      item(`Is Base58 secure by itself?`, `No. Base58 is an encoding format, not encryption or authentication.`),
-      item(`Can ${name} decode Base58 input?`, `Use the matching Base58 decoder page when you need to convert Base58 text back to readable or binary data.`)
-    ];
-  }
-  if (lower.includes('hex') || lower.includes('base16')) {
-    return [
-      item(`What is ${name}?`, `${name} converts data to or from hexadecimal Base16 representation.`),
-      item(`When is hex encoding useful?`, `Hex encoding is useful for binary data, hashes, debugging, byte values, and developer tools.`),
-      item(`Is hex encoding encryption?`, `No. Hex is a readable representation of bytes and can be reversed when the input is valid.`),
-      item(`Can ${name} work with files?`, `${name} supports file conversion when the file input option is available on the page.`)
-    ];
-  }
-  if (lower.includes('html encoder') || lower.includes('html decoder')) {
-    return [
-      item(`What is ${name}?`, `${name} converts HTML characters to escaped entities or decodes entities back to readable characters.`),
-      item(`Why escape HTML?`, `Escaping HTML helps display reserved characters safely as text instead of letting them be interpreted as markup.`),
-      item(`Can ${name} help with web content?`, `Yes. ${name} is useful for snippets, templates, content cleanup, and debugging encoded HTML.`),
-      item(`Does ${name} validate HTML structure?`, `No. This tool focuses on encoding and decoding characters, not full HTML validation.`)
-    ];
-  }
-  if (lower.includes('url encoder') || lower.includes('url decoder')) {
-    return [
-      item(`What is ${name}?`, `${name} converts URL characters to encoded form or decodes URL-encoded text back to readable text.`),
-      item(`Why encode URLs?`, `URL encoding helps reserved or unsafe characters work correctly in query strings, paths, and web requests.`),
-      item(`Can ${name} decode query parameters?`, `Yes. ${name} can help read encoded URL strings and query parameter values.`),
-      item(`Is URL encoding encryption?`, `No. URL encoding is only a formatting method and does not protect private information.`)
-    ];
-  }
-  if (lower.includes('encoder')) {
-    return [
-      item(`What is ${name} used for?`, `${name} converts readable input or files into the selected encoded format.`),
-      item(`Can ${name} encode data in the browser?`, `Yes. ${name} runs in a modern browser and shows the encoded result on the page.`),
-      item(`Does ${name} change my original input?`, `No. The original input stays unchanged while the encoded output is displayed separately.`),
-      item(`Who can use ${name}?`, `Developers, testers, content editors, and technical users can use ${name} for quick encoding tasks.`)
-    ];
-  }
-  if (lower.includes('decoder')) {
-    return [
-      item(`What does ${name} decode?`, `${name} converts encoded input back into readable text or downloadable file data when supported.`),
-      item(`Can ${name} help debug encoded values?`, `Yes. ${name} is useful for checking encoded strings, payloads, and data conversion results.`),
-      item(`Does ${name} require an account?`, `No. ${name} works in the browser without an account or software installation.`),
-      item(`What happens if the input is invalid?`, `${name} attempts to decode the input and shows the result or an error depending on the selected format.`)
-    ];
-  }
-  if (lower.includes('encryption')) {
-    return [
-      item(`What is ${name} used for?`, `${name} encrypts input with the selected cryptographic settings in the browser.`),
-      item(`Do I need a key for ${name}?`, `Yes. Encryption tools require the appropriate key or options for the selected algorithm.`),
-      item(`Can ${name} encrypt files or text?`, `${name} supports the input types available on its page, such as text or file encryption where provided.`),
-      item(`Is ${name} a replacement for secure key management?`, `No. ${name} is a utility for processing data, but you should still store keys securely.`)
-    ];
-  }
-  if (lower.includes('decryption')) {
-    return [
-      item(`What is ${name} used for?`, `${name} decrypts compatible encrypted input using the matching key and settings.`),
-      item(`Why does ${name} need matching options?`, `Decryption requires the same algorithm, key, mode, and related settings used during encryption.`),
-      item(`Can ${name} decrypt any encrypted data?`, `No. ${name} can only decrypt data that matches the selected format and valid settings.`),
-      item(`Does ${name} run locally?`, `${name} performs its tool processing in the browser page without requiring server-side setup.`)
-    ];
-  }
-  if (lower.includes('key generator')) {
-    return [
-      item(`What does ${name} create?`, `${name} generates cryptographic key material for the selected algorithm.`),
-      item(`When should I use ${name}?`, `Use ${name} when you need test keys, development keys, or browser-generated key pairs.`),
-      item(`Should I protect keys from ${name}?`, `Yes. Treat generated private keys as sensitive and store them securely.`),
-      item(`Does ${name} require installation?`, `No. ${name} works as a browser-based online utility.`)
-    ];
-  }
-  if (lower.includes('signature generator')) {
-    return [
-      item(`What is ${name} used for?`, `${name} creates a digital signature for a message using the selected key and algorithm.`),
-      item(`Why use ${name}?`, `Use ${name} to sign test messages, verify workflows, or prepare development examples.`),
-      item(`Do I need a private key for ${name}?`, `Yes. Creating a digital signature requires the correct private key.`),
-      item(`Can ${name} verify a signature?`, `Use the matching signature verification tool when you need to check a signature.`)
-    ];
-  }
-  if (lower.includes('signature verification')) {
-    return [
-      item(`What does ${name} check?`, `${name} checks whether a digital signature matches the message and public key.`),
-      item(`Do I need the original message for ${name}?`, `Yes. Signature verification requires the original message, signature, and matching public key.`),
-      item(`What does a valid result mean?`, `A valid result means the signature matches the supplied message and verification key.`),
-      item(`Is ${name} useful for testing?`, `Yes. ${name} is useful for testing signing workflows and debugging signature data.`)
-    ];
-  }
-  if (lower.includes('formatter')) {
-    return [
-      item(`What does ${name} format?`, `${name} reformats structured data so it is easier to read and review.`),
-      item(`Does ${name} change the data meaning?`, `No. Formatting changes the layout of valid data without intentionally changing its meaning.`),
-      item(`When should I use ${name}?`, `Use ${name} when debugging, reviewing API responses, or cleaning structured content.`),
-      item(`Can ${name} help find syntax issues?`, `Formatting can make problems easier to spot, but use a validator when you need explicit validation.`)
-    ];
-  }
-  if (lower.includes('minifier')) {
-    return [
-      item(`What does ${name} remove?`, `${name} removes unnecessary whitespace and formatting from structured data.`),
-      item(`Why use ${name}?`, `Use ${name} to make structured content smaller for transport, testing, or storage.`),
-      item(`Does ${name} alter valid values?`, `No. It is intended to preserve data values while reducing formatting characters.`),
-      item(`Is ${name} browser-based?`, `Yes. ${name} runs as an online utility in your browser.`)
-    ];
-  }
-  if (lower.includes('validator')) {
-    return [
-      item(`What does ${name} validate?`, `${name} checks structured input for syntax and format problems.`),
-      item(`When should I use ${name}?`, `Use ${name} before publishing, importing, or debugging structured data.`),
-      item(`Can ${name} fix invalid data automatically?`, `${name} focuses on validation feedback; formatting and correction depend on the specific input.`),
-      item(`Is ${name} useful for developers?`, `Yes. ${name} helps developers and content teams quickly check structured data.`)
-    ];
-  }
-  if (lower.includes('viewer')) {
-    return [
-      item(`What is ${name} used for?`, `${name} displays structured data in a readable view for easier inspection.`),
-      item(`Can ${name} help inspect API output?`, `Yes. ${name} is useful for reviewing API responses and nested structured data.`),
-      item(`Does ${name} modify the original data?`, `No. It presents the input in a readable form while keeping the source separate.`),
-      item(`Who should use ${name}?`, `Developers, analysts, testers, and content editors can use ${name} for quick data inspection.`)
-    ];
-  }
-  if (lower.includes('case converter')) {
-    return [
-      item(`What does ${name} convert?`, `${name} converts text into the selected letter case or naming style.`),
-      item(`When is ${name} useful?`, `Use ${name} for code names, headings, URLs, labels, and content cleanup.`),
-      item(`Does ${name} support developer naming styles?`, `Yes. Case tools are useful for styles such as camel case, snake case, kebab case, and related formats.`),
-      item(`Is ${name} free?`, `Yes. ${name} is a free browser-based text conversion utility.`)
-    ];
-  }
-  if (lower.includes('qr code')) {
-    return [
-      item(`What can I create with ${name}?`, `${name} creates QR codes from text, links, and supported custom input.`),
-      item(`Can ${name} customize QR code output?`, `Yes. Use the settings on the page to adjust the available QR code options.`),
-      item(`Can I download QR codes from ${name}?`, `${name} provides download options when the generated output supports them.`),
-      item(`What is ${name} useful for?`, `Use ${name} for links, campaigns, labels, documents, testing, and quick sharing.`)
-    ];
-  }
-  return [
-    item(`What is ${name} used for?`, `${name} helps you ${actionFor(name)} directly in the browser.`),
-    item(`Do I need to install software for ${name}?`, `No. ${name} is a browser-based online tool.`),
-    item(`Who can use ${name}?`, `Developers, testers, SEO users, and content teams can use ${name} for quick utility tasks.`)
-  ];
-};
+});
 
-const schemaBlock = (name, url, description) => {
+const schemaBlock = (name, url, description, isHome = false, isNotFound = false) => {
+  if (isNotFound) return '';
+  if (isHome) {
+    const website = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      alternateName: FULL_SITE_NAME,
+      url: `${BASE_URL}/`,
+      description,
+      inLanguage: 'en',
+      author: authorSchema(),
+      publisher: publisherSchema()
+    };
+    const person = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: AUTHOR_NAME,
+      url: AUTHOR_URL,
+      sameAs: [AUTHOR_URL, AUTHOR_X]
+    };
+    return `<script type="application/ld+json">${JSON.stringify(website)}</script><script type="application/ld+json">${JSON.stringify(person)}</script>`;
+  }
+
   const app = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name,
     url,
-    applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'All',
-    description
-  };
-  const faq = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqEntries(name)
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript. Requires HTML5.',
+    description,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD'
+    },
+    author: authorSchema(),
+    provider: publisherSchema(),
+    isPartOf: {
+      '@type': 'WebSite',
+      name: SITE_NAME,
+      url: `${BASE_URL}/`
+    }
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
@@ -378,7 +246,7 @@ const schemaBlock = (name, url, description) => {
       {
         '@type': 'ListItem',
         position: 1,
-        name: FULL_SITE_NAME,
+        name: SITE_NAME,
         item: `${BASE_URL}/`
       },
       {
@@ -389,14 +257,16 @@ const schemaBlock = (name, url, description) => {
       }
     ]
   };
-  return `<script type="application/ld+json">${JSON.stringify(app)}</script><script type="application/ld+json">${JSON.stringify(faq)}</script><script type="application/ld+json">${JSON.stringify(breadcrumb)}</script>`;
+  return `<script type="application/ld+json">${JSON.stringify(app)}</script><script type="application/ld+json">${JSON.stringify(breadcrumb)}</script>`;
 };
 
-const headMeta = (name, url, description, keywords, isHome = false) => {
-  const title = isHome ? FULL_SITE_NAME : `${name} - ${SITE_NAME}`;
-  const ogTitle = isHome ? FULL_SITE_NAME : `${name} - ${SITE_NAME}`;
+const headMeta = (name, url, description, keywords, isHome = false, isNotFound = false, indexable = true) => {
+  const title = isNotFound ? `Page Not Found - ${SITE_NAME}` : (isHome ? FULL_SITE_NAME : `${name} - ${SITE_NAME}`);
+  const ogTitle = title;
   const image = `${BASE_URL}/images/logo.svg`;
-  return `<title>${escapeHtml(title)}</title>${googleTagManagerHead()}<base href="/"><meta name="keywords" content="${escapeHtml(keywords)}"><meta name="author" content="${escapeHtml(FULL_SITE_NAME)}"><meta name="copyright" content="${escapeHtml(FULL_SITE_NAME)}"><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${escapeHtml(url)}"><meta name="robots" content="index, follow"><meta property="og:title" content="${escapeHtml(ogTitle)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${escapeHtml(FULL_SITE_NAME)}"><meta property="og:locale" content="en"><meta property="og:image" content="${escapeHtml(image)}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${escapeHtml(ogTitle)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}"><meta name="generator" content="Online Tools Rebrand">${schemaBlock(name, url, description)}`;
+  const robots = (isNotFound || !indexable) ? 'noindex, follow' : 'index, follow';
+  const authorMeta = isNotFound ? '' : `<meta name="author" content="${escapeHtml(AUTHOR_NAME)}"><link rel="author" href="${escapeHtml(AUTHOR_URL)}">`;
+  return `<title>${escapeHtml(title)}</title>${googleTagManagerHead()}<base href="/"><meta name="keywords" content="${escapeHtml(keywords)}">${authorMeta}<meta name="description" content="${escapeHtml(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${escapeHtml(url)}"><meta name="robots" content="${robots}"><meta property="og:title" content="${escapeHtml(ogTitle)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="${escapeHtml(SITE_NAME)}"><meta property="og:locale" content="en"><meta property="og:image" content="${escapeHtml(image)}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${escapeHtml(ogTitle)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}"><meta name="twitter:creator" content="@iamjaydatt">${schemaBlock(name, url, description, isHome, isNotFound)}`;
 };
 
 const googleTagManagerHead = () => `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_CONTAINER_ID}');</script>`;
@@ -452,17 +322,17 @@ const rewriteInternalToolLinks = (html, linkMap) => html.replace(/href=(['"])([^
   return canonical ? `href=${quote}${canonical}${suffix}${quote}` : match;
 });
 
-const rewriteHtml = (html, name, url, description, rel, linkMap, isHome = false) => {
+const rewriteHtml = (html, name, url, description, rel, linkMap, isHome = false, isNotFound = false, indexable = true) => {
   const originalKeywords = html.match(/<meta name="keywords" content="([^"]*)">/i)?.[1] || `${name}, online tools, web utilities`;
-  const keywords = keywordList(name, originalKeywords);
+  const keywords = isNotFound ? '404, page not found, online tools' : keywordList(name, originalKeywords);
   let next = rewriteAnalytics(html);
-  next = next.replace(/<title>[\s\S]*?(?=<link rel="icon")/i, headMeta(name, url, description, keywords, isHome));
+  next = next.replace(/<title>[\s\S]*?(?=<link rel="icon")/i, headMeta(name, url, description, keywords, isHome, isNotFound, indexable));
   next = next.replace(/<base href="\/online-tools\/">/gi, '<base href="/">');
   next = next.replace(/\/online-tools\//g, '/');
   next = next.replace(/https:\/\/github\.com\/itisuniqueofficial-gh\/discussions/g, CONTACT_URL);
   next = next.replace(/<h2>Online Tools<\/h2>/g, '<h2>Online Tools</h2>');
   next = next.replace(/alt="Logo"/g, 'alt="Online Tools logo"');
-  next = next.replace(/href="https:\/\/ot\.itisuniqueofficial\.com"/g, `href="${CONTACT_URL}"`);
+  // (removed incorrect base-URL-to-contact replacement)
   next = rewriteInternalToolLinks(next, linkMap);
   next = next.replace(/document\.removeEventListener\(event\.type, initGTMOnEvent\);/g, 'document.removeEventListener(e.type, initGTMOnEvent);');
   next = next.replace(/<script src="https:\/\/code\.jquery\.com\/jquery-[^"]+\.min\.js"(?:\s+integrity="[^"]*")?(?:\s+crossorigin="[^"]*")? defer><\/script>/g, JQUERY_SCRIPT);
@@ -540,21 +410,25 @@ for (const file of htmlFiles) {
   const html = sourcePage?.html || fs.readFileSync(file, 'utf8');
   if (rel === '404.html') {
     const description = 'The page was not found. Use Online Tools to access free hashing, encoding, decoding, encryption, JSON, XML, QR code, and developer utilities.';
-    fs.writeFileSync(file, rewriteHtml(html, 'Page Not Found', `${BASE_URL}/404.html`, description, rel, linkMap).replace(/<meta name="robots" content="index, follow">/i, '<meta name="robots" content="noindex, follow">'));
+    fs.writeFileSync(file, rewriteHtml(html, 'Page Not Found', `${BASE_URL}/404.html`, description, rel, linkMap, false, true, false));
     continue;
   }
   if (!/<header><h1>/i.test(html)) {
     fs.writeFileSync(file, html.replace(/\/online-tools\//g, '/'));
     continue;
   }
-  const updated = rewriteHtml(html, sourcePage.name, sourcePage.url, sourcePage.description, rel, linkMap, sourcePage.isHome);
+  const isCanonicalLocation = sourcePage.isHome || rel === `${sourcePage.slug}/index.html`;
+  const updated = rewriteHtml(html, sourcePage.name, sourcePage.url, sourcePage.description, rel, linkMap, sourcePage.isHome, false, isCanonicalLocation);
   fs.writeFileSync(file, updated);
 }
 
 for (const page of pages.filter((page) => page.slug)) {
   const outDir = path.join(ROOT, page.slug);
   fs.mkdirSync(outDir, { recursive: true });
-  fs.copyFileSync(page.file, path.join(outDir, 'index.html'));
+  const sourceHtml = fs.readFileSync(page.file, 'utf8');
+  // sourceHtml may already be rewritten as noindex (legacy root copy); force indexable for canonical clean URL page
+  const cleanHtml = rewriteHtml(sourceHtml, page.name, page.url, page.description, `${page.slug}/index.html`, linkMap, false, false, true);
+  fs.writeFileSync(path.join(outDir, 'index.html'), cleanHtml);
 }
 
 const sitemapUrls = pages.map((page) => `  <url><loc>${page.url}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n');
