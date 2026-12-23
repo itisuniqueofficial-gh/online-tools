@@ -89,14 +89,25 @@ export const rawTitle = (html, rel) => {
 };
 
 export const stripHtmlTags = (value) => {
-  let prev;
-  let out = String(value ?? '');
-  do {
-    prev = out;
-    // Remove complete/partial tags and any stray tag delimiters.
-    out = out.replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
-  } while (out !== prev);
-  return out.replace(/\s+/g, ' ').trim();
+  const input = String(value ?? '');
+  let out = '';
+  let inTag = false;
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (inTag) {
+      if (ch === '>') inTag = false;
+      continue;
+    }
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    out += ch;
+  }
+
+  // Defensive cleanup for any malformed leftover delimiters; normalize whitespace.
+  return out.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
 };
 
 export const extractH1 = (html) => {
